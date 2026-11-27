@@ -29,7 +29,7 @@ A node with four threads serves searches on index A while index B is being built
 |---|---|
 | **Live writes** (a row added or removed, a commit) | First. A row a client just wrote should not wait behind searches. |
 | **Searches** | Never less than a quarter of the threads' recent time while any are waiting, whatever the writes do. |
-| **Rows of a build** | Only when nothing else waits, or while they have had less than a tenth of the recent time. On at most half of the threads at once. |
+| **Rows of a build**, with its commits and the reloads that follow them | Only when nothing else waits, or while they have had less than a tenth of the recent time. On at most half of the threads at once. |
 
 The three numbers are settings, and they take effect without a restart.
 
@@ -112,4 +112,5 @@ benchmark on a laptop, not a cluster run.
 | The repair taking its turn among the build rows | vector-store `703dde6` |
 | Writes that do not wait for a held lock on a pool thread | vector-store `e1382b0` |
 | The lock that slept 100 ms | [tantivy/directory.rs](../../vector-store/crates/vector-store/src/tantivy/directory.rs); vector-store `d59835e` |
+| A build's commits and reloads counted with its rows | vector-store `99bcc08` (commits), `7bb76e4` (reloads) |
 | The benchmark | vector-store `e61c99e` |
