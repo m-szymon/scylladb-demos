@@ -71,9 +71,11 @@ frequent keywords and less on rare ones.
 
 - **An index built over a table that is already loaded** receives its rows in token order. In
   token order that is exactly the index's own order, for free. Scattered, the rows arrive in no
-  order and the index has to be tidied afterwards. On 10 million rows locally the build took
-  374 s scattered against 113 s in token order, about three times as long. Searches cost the
-  same once it is done.
+  order. The index used to tidy them afterwards, which made the build three times as long
+  (374 s against 113 s on 10 million rows locally). It now sorts them into stretches of the
+  order as they arrive (see [narrow pieces](04-narrow-pieces.md), rule 5): about 90 s for
+  10 million rows in a later measurement, with nothing to tidy. Searches cost the same once
+  it is done. Not yet measured on a cluster.
 - **The rows of a page are no longer neighbours**, so they cannot be read with one cheap range
   read. Reading them is now the slowest step for frequent keywords.
 - **The order differs from the same query without the index.** An index that must return the
