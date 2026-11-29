@@ -65,8 +65,13 @@ A larger piece no longer costs a page anything, which it did before.
   it is rare. On 2 million rows in no order: 0.9 to 1.0 ms a page where reading the pieces
   whole takes 0.55 ms (1.9 ms before the two rules above). The threshold between the two ways
   is not tuned.
-- **The index reads one piece at a time.** Where pieces overlap, a piece is finished before the
-  next is opened, even if the next holds better rows.
+- **The index reads one piece at a time.** Where pieces overlap, a piece used to be finished
+  before the next was opened, even if the next held better rows. It now stops a piece that
+  has checked many candidates without filling the page, reads the other pieces down to the
+  same point in the order, and goes on from there in rounds. Example: 2 million rows not yet
+  tidied, a keyword where one candidate in a thousand is a real match: 64 to 70 ms a page of
+  20 instead of 151 to 190 ms. It is still not one merged read: each round opens every
+  overlapping piece again.
 - **False candidates** are not helped by any of this: each one is a stored value read.
 
 ## Code
@@ -77,4 +82,5 @@ A larger piece no longer costs a page anything, which it did before.
 | How much a pass takes from each run | vector-store `950a00a`, `492f138` |
 | The sweep after a pass with no match | vector-store `c9da0e9`; counting, `01c996f` |
 | Reading a piece whole | vector-store `b0bbe07` |
+| Overlapping pieces read in rounds | vector-store `b4a26f9` |
 | The page-cost matrix | vector-store `17d5e87` |
