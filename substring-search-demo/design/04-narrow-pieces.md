@@ -71,5 +71,5 @@ red frame is where a page of the newest rows looks.
 | The repair (`rewrite`) | vector-store `dfd6196` |
 | No repair during a full scan or while changes lag | vector-store `fe95a4a` |
 | The repair gives way to writes | vector-store `0836be9` (between its holds), `703dde6` (a turn in the pool; replaces the rule of `b237f45`) |
-| A build's rows held by stretch of the order | vector-store `0e287f0` |
+| A build's rows held by stretch of the order | vector-store `3f8cc0c` |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |

@@ -112,5 +112,5 @@ benchmark on a laptop, not a cluster run.
 | The repair taking its turn among the build rows | vector-store `703dde6` |
 | Writes that do not wait for a held lock on a pool thread | vector-store `e1382b0` |
 | The lock that slept 100 ms | [tantivy/directory.rs](../../vector-store/crates/vector-store/src/tantivy/directory.rs); vector-store `d59835e` |
-| A build's commits and reloads counted with its rows | vector-store `99bcc08` (commits), `7bb76e4` (reloads) |
+| A build's commits and reloads counted with its rows | vector-store `99bcc08` (commits), `ab531e0` (reloads) |
 | The benchmark | vector-store `e61c99e` |

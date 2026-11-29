@@ -80,7 +80,7 @@ A larger piece no longer costs a page anything, which it did before.
 |---|---|
 | The runs of a piece, read as a merge by key | `walk_runs` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `276e2d0` |
 | How much a pass takes from each run | vector-store `950a00a`, `492f138` |
-| The sweep after a pass with no match | vector-store `c9da0e9`; counting, `01c996f` |
+| The sweep after a pass with no match | vector-store `c9da0e9`; counting, `6a39e4e` |
 | Reading a piece whole | vector-store `b0bbe07` |
-| Overlapping pieces read in rounds | vector-store `b4a26f9` |
+| Overlapping pieces read in rounds | vector-store `e11f879` |
 | The page-cost matrix | vector-store `17d5e87` |
