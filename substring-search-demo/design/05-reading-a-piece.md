@@ -36,6 +36,9 @@ costing far more than the rest.
 - **Rows in no order are read in blocks.** A block that cannot reach the page, by its highest
   row, is skipped.
 - **Runs with no match are found in one sweep** and left out, after a pass that met nothing.
+  Where the runs lie among one another, the sweep also counts the matches it passes: if they
+  stay few, it has read the whole piece and the search of that piece ends there; if they come
+  fast, it stops counting after 16.
 - **A piece with very few matches is read whole,** in one go. It is cheaper than visiting each
   run for one row.
 
@@ -58,8 +61,10 @@ A larger piece no longer costs a page anything, which it did before.
 
 ## Limits
 
-- **A rare keyword in a piece of many runs** costs a visit to each run: 0.37 ms where reading
-  the piece whole took 0.07 ms. The threshold between the two ways is not tuned.
+- **A rare keyword in a piece of many runs** costs a visit to each run before the index knows
+  it is rare. On 2 million rows in no order: 0.9 to 1.0 ms a page where reading the pieces
+  whole takes 0.55 ms (1.9 ms before the two rules above). The threshold between the two ways
+  is not tuned.
 - **The index reads one piece at a time.** Where pieces overlap, a piece is finished before the
   next is opened, even if the next holds better rows.
 - **False candidates** are not helped by any of this: each one is a stored value read.
@@ -70,6 +75,6 @@ A larger piece no longer costs a page anything, which it did before.
 |---|---|
 | The runs of a piece, read as a merge by key | `walk_runs` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `276e2d0` |
 | How much a pass takes from each run | vector-store `950a00a`, `492f138` |
-| The sweep after a pass with no match | vector-store `c9da0e9` |
+| The sweep after a pass with no match | vector-store `c9da0e9`; counting, `01c996f` |
 | Reading a piece whole | vector-store `b0bbe07` |
 | The page-cost matrix | vector-store `17d5e87` |
