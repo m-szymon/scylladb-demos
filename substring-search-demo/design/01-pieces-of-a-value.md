@@ -64,7 +64,11 @@ costs about half a microsecond when its value is cached.
   together, every one of them is read and dropped. A keyword built to do this (a thousand
   candidates per match) cost 11 ms for a page of 20 on 2 million rows. Longer pieces reduce it:
   pieces of four characters made the index a third larger (run `a7be7f76`). The
-  [budget](07-a-budget.md) keeps such a query from holding the node.
+  [budget](07-a-budget.md) keeps such a query from holding the node. Tried and kept as an
+  option on a side branch (`pattern-index-poc-followup`), not here: storing where in the value
+  each piece stands, so that candidates are decided from the index alone. It removes the
+  reads, but the index is 32% larger and keywords of eight characters or more get 10 to 30%
+  fewer queries a second (AWS runs `f7f4fb79`, `9c3cdbb2`).
 - **A keyword shorter than the shortest piece cannot be answered** and is refused
   (`min_gram`, default 1, so by default nothing is refused).
 - **The index is eventually consistent.** A row written a moment ago may not be found yet, and

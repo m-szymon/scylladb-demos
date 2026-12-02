@@ -75,6 +75,24 @@ This is not special to the pattern index. A full-text index of 1 million documen
 upstream's code slept this way after one commit in four, a thread asleep for a quarter of the
 build.
 
+## A build's threads at a lower priority
+
+The queues decide which job a pool thread takes next. They do not cover the threads the
+storage library starts itself to index a writer's rows. Example: four indexes being built on a
+node with 4 CPUs is the pool's four threads, eight indexing threads and the merge threads, all
+wanting the same four CPUs at one priority. The searches that still took 20 ms or more there
+spent 0.3 to 2 ms working and the rest waiting for a CPU.
+
+The indexing threads of an index being built now run at a lower priority (ten levels of
+`nice`), so a search thread gets a CPU ahead of them. One commit after the build's last row
+the index has threads of the usual priority again. The threads of an index taking live writes
+are left alone: under searches that fill the CPUs they would get too little and the index
+would fall behind its table.
+
+Four builds beside the searches of a fifth index, 4 CPUs, six runs each way: the slowest 1%
+of searches take 4.7 to 5.3 ms instead of 7.0 to 8.6 ms, and the builds take as long as
+before. A local benchmark, not a cluster run.
+
 ## The evidence
 
 A settled index of 1 million rows searched by 8 clients with 5 ms between their queries, and a
@@ -114,4 +132,5 @@ benchmark on a laptop, not a cluster run.
 | The lock that slept 100 ms | [tantivy/directory.rs](../../vector-store/crates/vector-store/src/tantivy/directory.rs); vector-store `d59835e` |
 | A build's commits and reloads counted with its rows | vector-store `99bcc08` (commits), `ab531e0` (reloads) |
 | Writes taken a batch at a time (upstream's), cut into runs of one class | vector-store `cb96fa5`, `40cb75e` |
+| A build's indexing threads at a lower priority | vector-store `e1453c3` |
 | The benchmark | vector-store `e61c99e` |

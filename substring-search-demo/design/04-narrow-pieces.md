@@ -44,6 +44,22 @@ red frame is where a page of the newest rows looks.
    stretches; about 340,000 rows are held at any moment; each commit writes the fullest
    stretch. The number of stretches comes from an estimate of the table's size, taken from
    how densely the tokens of the first 16,000 rows lie.
+6. **A load that arrives late is held the same way.** Rows that reach the index through the
+   change log more than 3 seconds behind the table are held and written a stretch at a time,
+   as a build's are. Rows the index keeps up with are written at once, as before, so the hold
+   delays only rows that were seconds from being searchable anyway. Nothing says how large
+   such a load will be, so the stretches are cut for eight times the rows seen so far and cut
+   again when the rows have grown that much. Example: a load of 10 million rows is cut at
+   about 57,000, 460,000 and 3.7 million rows; what was written before the last cut lies in
+   stretches that are now too wide, and only those rows are repaired afterwards.
+7. **A repair step deletes the rows it moves where they are.** A moved row is deleted from its
+   old piece and added to a new one. The storage library applies a delete to every piece of
+   the index. Example: the index has 200 pieces and a step moves 14,500 rows that lie in two
+   of them. Deleting each row by its key is 14,500 lookups in each of the 200 pieces, 2.9
+   million in all, nearly all finding nothing. The step has just read the rows, so it knows
+   the two pieces and the places in them: it now hands those over, and the other 198 pieces
+   are passed by without a lookup. Only a piece made while the step ran (two pieces merged
+   meanwhile) is searched by key, as all were before.
 
 ## The evidence
 
@@ -51,6 +67,8 @@ red frame is where a page of the newest rows looks.
 |---|---|
 | 10 million rows loaded through the change log into three indexes | all caught up 11 minutes after the load, and settled 5 minutes later at about 72 pieces each (AWS run `9a843776`) |
 | An index built over 10 million loaded rows, locally on 4 CPUs | searchable in 82 s and settled 7 s later, no row written twice; before rule 5: 58 s, then 250 s of repair |
+| The same load with late rows held by stretch (rule 6), the index in the table's order | caught up 591 s after the load and settled 336 s later, against 560 s and 459 s without (AWS runs `f7f4fb79`, `9c9cba9d`; one run each, and the gain is little over what two runs differ by) |
+| The same again with rows deleted where they are (rule 7) | settled 147 s after catching up, against 336 s; a repair step every 0.23 s instead of every second (AWS run `9c3cdbb2` against `f7f4fb79`) |
 | A page of 20 on a settled index, 2 million rows | 0.02 to 0.07 ms |
 | The same before the repair has run | 0.15 to 0.43 ms |
 | Under 5,000 writes/s, the same queries | 12,300 against 16,900 queries/s with no writes (AWS run `9a843776`) |
@@ -60,7 +78,11 @@ red frame is where a page of the newest rows looks.
 - **The rules for when to repair are several and were each added after a measurement went
   wrong.** They work together, but they are hard to reason about.
 - **A row that arrives out of order is indexed twice**: once when it arrives, once when it is
-  repaired.
+  repaired. Rules 5 and 6 avoid that for a build and for most of a late load, not for
+  scattered writes the index keeps up with.
+- **The cuts of rule 6 are blind to how long the load goes on.** Between an eighth and all of
+  a late load's rows are written again, about four in ten typically, depending on where the
+  last cut falls. The held rows are not counted against the node's memory limit.
 - **The write path under it will change** when rows are sent in batches (VECTOR-1186).
 
 ## Code
@@ -72,4 +94,6 @@ red frame is where a page of the newest rows looks.
 | No repair during a full scan or while changes lag | vector-store `fe95a4a` |
 | The repair gives way to writes | vector-store `0836be9` (between its holds), `703dde6` (a turn in the pool; replaces the rule of `b237f45`) |
 | A build's rows held by stretch of the order | vector-store `3f8cc0c` |
+| A late load through the change log held by stretch | vector-store `7fd3ece` |
+| A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `0674dd9` |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |

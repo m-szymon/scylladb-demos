@@ -34,7 +34,7 @@ Each idea carries one of three marks:
 | 1 | Index every short piece of a value, then check the candidates | A substring is found without reading the table | settled | [Index the pieces of a value](01-pieces-of-a-value.md) |
 | 2 | Keep the index in the order the query asks for | A page is the first rows met, not a sort of all matches | settled | [The index in the query's order](02-the-index-in-query-order.md) |
 | 3 | A cursor names a place in that order | The next page starts where the last one stopped, with no row skipped or repeated | settled | [A cursor](03-a-cursor.md) |
-| 4 | Keep each piece of the index narrow in that order | A page touches a few pieces, not all of them | working | [Narrow pieces](04-narrow-pieces.md) |
+| 4 | Keep each piece of the index narrow in that order, also while it is built or loaded | A page touches a few pieces, not all of them | working | [Narrow pieces](04-narrow-pieces.md) |
 | 5 | Read a piece from the end the page needs, and skip what cannot match | The work follows the size of the page, not of the index | settled | [Reading a piece](05-reading-a-piece.md) |
 | 6 | Write each commit in the order of its keys | Fresh rows are as cheap to read as old ones | settled | [Sorted commits](06-sorted-commits.md) |
 | 7 | Give a request a budget of time | No single query can hold the index node | settled | [A budget of time](07-a-budget.md) |
@@ -53,6 +53,11 @@ runs are noise.
 | The same with 5,000 writes/s to the table | 12,300 to 13,600 queries/s | ScyllaDB, reads and writes together |
 | An eight-character keyword | 11,300 to 11,500 queries/s | the index node |
 | A keyword that matches nothing | 47,000 to 54,000 queries/s | the index node |
+
+Since those runs (2026-12-01 and 02): a keyword that matches nothing reaches 76,000 to 81,000
+queries/s (idea 5, the pieces prepared once; AWS runs `f7f4fb79`, `9c3cdbb2`), and an index
+loaded with 10 million rows settles 147 s after it catches up, where it took 459 s (idea 4,
+rules 6 and 7; runs `9c3cdbb2`, `9c9cba9d`).
 
 ## What is not solid yet
 

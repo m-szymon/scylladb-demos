@@ -41,6 +41,11 @@ costing far more than the rest.
   fast, it stops counting after 16.
 - **A piece with very few matches is read whole,** in one go. It is cheaper than visiting each
   run for one row.
+- **What a search needs to know about the pieces is prepared once, not for every search.**
+  Which pieces there are, their columns, and the two orders a page visits them in change only
+  when the index is reloaded after a commit. Every search used to fetch and sort them itself,
+  about 0.22 microseconds for every piece the index has, opened or not. Example: an index of
+  126 pieces and a keyword no row holds, 27.8 microseconds a page before and 10.0 now.
 
 ## The evidence
 
@@ -58,6 +63,11 @@ On the cluster, the same change took a frequent keyword from 7,300 entries read 
 run `7a300b9d`) to about 50 (run `9a843776`).
 
 A larger piece no longer costs a page anything, which it did before.
+
+Preparing the pieces once took the time inside the index for a query to about a third on the
+cluster (AWS run `3a8a400c` against `9c9cba9d`, 10 million rows, one run each): a keyword that
+matches nothing gave 38% and 55% more queries a second, an eight-character keyword under
+writes 28% and 30% more. Queries limited by the client or by ScyllaDB did not change.
 
 ## Limits
 
@@ -83,4 +93,5 @@ A larger piece no longer costs a page anything, which it did before.
 | The sweep after a pass with no match | vector-store `c9da0e9`; counting, `6a39e4e` |
 | Reading a piece whole | vector-store `b0bbe07` |
 | Overlapping pieces read in rounds | vector-store `e11f879` |
+| The pieces of the index prepared once for all searches | `Layout` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `c01fe22` |
 | The page-cost matrix | vector-store `17d5e87` |
