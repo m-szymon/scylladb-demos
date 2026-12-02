@@ -51,7 +51,10 @@ red frame is where a page of the newest rows looks.
    such a load will be, so the stretches are cut for eight times the rows seen so far and cut
    again when the rows have grown that much. Example: a load of 10 million rows is cut at
    about 57,000, 460,000 and 3.7 million rows; what was written before the last cut lies in
-   stretches that are now too wide, and only those rows are repaired afterwards.
+   stretches that are now too wide, and only those rows are repaired afterwards. A pause in
+   the load does not end the hold: the rows stay held until five seconds pass with none
+   arriving. Before, one quiet second wrote them all out, and the next cut had them all
+   repaired (in a test, 150,000 rows written twice instead of 25,000).
 7. **A repair step deletes the rows it moves where they are.** A moved row is deleted from its
    old piece and added to a new one. The storage library applies a delete to every piece of
    the index. Example: the index has 200 pieces and a step moves 14,500 rows that lie in two
@@ -95,5 +98,6 @@ red frame is where a page of the newest rows looks.
 | The repair gives way to writes | vector-store `0836be9` (between its holds), `703dde6` (a turn in the pool; replaces the rule of `b237f45`) |
 | A build's rows held by stretch of the order | vector-store `3f8cc0c` |
 | A late load through the change log held by stretch | vector-store `7fd3ece` |
+| The hold kept through a pause in the load | vector-store `6743a18` |
 | A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `0674dd9` |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |
