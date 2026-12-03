@@ -77,6 +77,23 @@ This is not special to the pattern index. A full-text index of 1 million documen
 upstream's code slept this way after one commit in four, a thread asleep for a quarter of the
 build.
 
+## Build rows that travel together
+
+Since the move onto upstream's current code, each pool thread passes a job to a helper thread
+of its own and waits for the answer. For a search of 0.7 ms the passing costs nothing. A build
+job writes about five rows in 36 microseconds, and the passing doubled that: four builds
+beside searches took 26-29 s where they had taken 19-21 s.
+
+Example: twenty build jobs wait in the queue and no search does. The helper thread that
+finishes the first one takes the next from the queue itself, and the next, for up to 1 ms.
+That is one passing for about fifteen jobs. A search that arrives in the meantime ends the
+run at the next job, so it waits no longer than before.
+
+| Four builds of 1 million rows beside searches | Builds ready in | Searches a second | 99th percentile |
+|---|---|---|---|
+| One passing per build job | 25-28 s | 1193-1200 | 4.6-5.1 ms |
+| Jobs that travel together | 21-22 s | 1161-1168 | 4.9-5.0 ms |
+
 ## A build's threads at a lower priority
 
 The queues decide which job a pool thread takes next. They do not cover the threads the
@@ -134,5 +151,6 @@ benchmark on a laptop, not a cluster run.
 | The lock that slept 100 ms | [tantivy/memory_directory.rs](../../vector-store/crates/vector-store/src/tantivy/memory_directory.rs); upstream [vector-store #720](https://github.com/scylladb/vector-store/pull/720) |
 | A build's commits and reloads counted with its rows | vector-store `3187b73` (commits), `33584be` (reloads) |
 | Writes taken a batch at a time (upstream's), cut into runs of one class | upstream [vector-store #698](https://github.com/scylladb/vector-store/pull/698); vector-store `a27b78b` (the runs), `bf018b3` |
+| Build jobs that share one passing to the helper thread | vector-store `3e02d58` |
 | A build's indexing threads at a lower priority | vector-store `5464cd9` |
 | The benchmark | vector-store `725dc3e` |
