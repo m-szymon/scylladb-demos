@@ -52,6 +52,6 @@ page boundary in the middle of a tie is exact.
 
 | What | Where |
 |---|---|
-| The cursor on the index node | `Cursor` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `4da281d` |
+| The cursor on the index node | `Cursor` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `6bd2529` |
 | A page at a time over HTTP | scylladb `1660e74e79` |
 | The cursor in the paging state | scylladb `b0abbccdad` |

@@ -59,6 +59,13 @@ queries/s (idea 5, the pieces prepared once; AWS runs `f7f4fb79`, `9c3cdbb2`), a
 loaded with 10 million rows settles 147 s after it catches up, where it took 459 s (idea 4,
 rules 6 and 7; runs `9c3cdbb2`, `9c9cba9d`).
 
+On 2026-12-03 the series was moved onto upstream's current code, where each pool thread runs
+its long jobs on a thread of its own
+([vector-store #722](https://github.com/scylladb/vector-store/pull/722)). The numbers on these
+pages were measured before that. Measured locally since: a load of 10 million rows and its
+repair take the same time; four indexes built at once beside searches take 26 to 29 s where
+they took 19 to 21 s, and the searches beside them keep 98% of their rate where they kept 92%.
+
 ## What is not solid yet
 
 - **How the index is kept in shape as rows arrive** (idea 4). It works, but it is the most

@@ -79,7 +79,7 @@ costs about half a microsecond when its value is cached.
 | What | Where |
 |---|---|
 | Cutting values and patterns into pieces | [gram.rs](../../vector-store/crates/vector-store/src/pattern_index/gram.rs), [like.rs](../../vector-store/crates/vector-store/src/pattern_index/like.rs) (upstream) |
-| `min_gram`, `max_gram` | vector-store `c7d90fc`, scylladb `7fc6095159` |
-| Skip a part that lacks a piece | vector-store `9f395f0` |
-| The rarest pieces only | vector-store `18c194f`, scylladb `a0158bbece` |
-| The check without a regular expression | vector-store `cd8b983` |
+| `min_gram`, `max_gram` | vector-store `c6fd308`, scylladb `7fc6095159` |
+| Skip a part that lacks a piece | vector-store `18fd04f` |
+| The rarest pieces only | vector-store `247dfb9`, scylladb `a0158bbece` |
+| The check without a regular expression | vector-store `ffee76b` |

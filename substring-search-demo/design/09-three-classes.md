@@ -67,9 +67,11 @@ almost exactly 100 ms after nearly every commit: the reader being reloaded. The 
 storage library's clean-up of unused files need the same lock, the reload arrives just as the
 clean-up starts, and the library waits for that lock by sleeping 100 ms. One thread of four was
 asleep most of the time. The clean-up sleeps the same way when it finds the lock held by a
-reload, and it runs inside a commit. The indexes now keep their files in a store of our own
-whose lock wakes whoever waits for it the moment it is released: during a 10-second build the
-waits for that lock fell from 8.5 to 8.9 seconds in all to under 10 ms.
+reload, and it runs inside a commit. The indexes now keep their files in a store whose lock
+wakes whoever waits for it the moment it is released: during a 10-second build the waits for
+that lock fell from 8.5 to 8.9 seconds in all to under 10 ms. The store was written for this
+series and is upstream's since 2026-11-30
+([vector-store #720](https://github.com/scylladb/vector-store/pull/720)).
 
 This is not special to the pattern index. A full-text index of 1 million documents built on
 upstream's code slept this way after one commit in four, a thread asleep for a quarter of the
@@ -124,13 +126,13 @@ benchmark on a laptop, not a cluster run.
 
 | What | Where |
 |---|---|
-| Live writes ahead of searches, with a floor for searches | [worker.rs](../../vector-store/crates/vector-store/src/worker.rs); vector-store `12f2e0e` |
-| The class for build rows, and its cap | vector-store `4f1b6dc` |
-| Settings that follow a configuration reload | vector-store `5281887` |
-| The repair taking its turn among the build rows | vector-store `703dde6` |
-| Writes that do not wait for a held lock on a pool thread | vector-store `e1382b0` |
-| The lock that slept 100 ms | [tantivy/directory.rs](../../vector-store/crates/vector-store/src/tantivy/directory.rs); vector-store `d59835e` |
-| A build's commits and reloads counted with its rows | vector-store `99bcc08` (commits), `ab531e0` (reloads) |
-| Writes taken a batch at a time (upstream's), cut into runs of one class | vector-store `cb96fa5`, `40cb75e` |
-| A build's indexing threads at a lower priority | vector-store `e1453c3` |
-| The benchmark | vector-store `e61c99e` |
+| Live writes ahead of searches, with a floor for searches | [worker.rs](../../vector-store/crates/vector-store/src/worker.rs); vector-store `d44dd54` |
+| The class for build rows, and its cap | vector-store `a27b78b` |
+| Settings that follow a configuration reload | vector-store `7fb0857` |
+| The repair taking its turn among the build rows | vector-store `c5e36d5` |
+| Writes that do not wait for a held lock on a pool thread | vector-store `6d33b5a` |
+| The lock that slept 100 ms | [tantivy/memory_directory.rs](../../vector-store/crates/vector-store/src/tantivy/memory_directory.rs); upstream [vector-store #720](https://github.com/scylladb/vector-store/pull/720) |
+| A build's commits and reloads counted with its rows | vector-store `3187b73` (commits), `33584be` (reloads) |
+| Writes taken a batch at a time (upstream's), cut into runs of one class | upstream [vector-store #698](https://github.com/scylladb/vector-store/pull/698); vector-store `a27b78b` (the runs), `bf018b3` |
+| A build's indexing threads at a lower priority | vector-store `5464cd9` |
+| The benchmark | vector-store `725dc3e` |

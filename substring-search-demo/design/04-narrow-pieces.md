@@ -92,12 +92,12 @@ red frame is where a page of the newest rows looks.
 
 | What | Where |
 |---|---|
-| The cap, the two kinds, merging from the tick | vector-store `0576b52`, scylladb `2bfd34512e` |
-| The repair (`rewrite`) | vector-store `dfd6196` |
-| No repair during a full scan or while changes lag | vector-store `fe95a4a` |
-| The repair gives way to writes | vector-store `0836be9` (between its holds), `703dde6` (a turn in the pool; replaces the rule of `b237f45`) |
-| A build's rows held by stretch of the order | vector-store `3f8cc0c` |
-| A late load through the change log held by stretch | vector-store `7fd3ece` |
-| The hold kept through a pause in the load | vector-store `6743a18` |
-| A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `0674dd9` |
+| The cap, the two kinds, merging from the tick | vector-store `48952a8`, scylladb `2bfd34512e` |
+| The repair (`rewrite`) | vector-store `e2e8725` |
+| No repair during a full scan or while changes lag | vector-store `edc0ffd` |
+| The repair gives way to writes | vector-store `1eb67b7` (between its holds), `c5e36d5` (a turn in the pool; replaces the rule of `b00104e`) |
+| A build's rows held by stretch of the order | vector-store `945ff3b` |
+| A late load through the change log held by stretch | vector-store `2268fcd` |
+| The hold kept through a pause in the load | vector-store `c7e6f4e` |
+| A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `1421fab` |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |
