@@ -48,10 +48,12 @@ red frame is where a page of the newest rows looks.
    change log more than 3 seconds behind the table are held and written a stretch at a time,
    as a build's are. Rows the index keeps up with are written at once, as before, so the hold
    delays only rows that were seconds from being searchable anyway. Nothing says how large
-   such a load will be, so the stretches are cut for eight times the rows seen so far and cut
-   again when the rows have grown that much. Example: a load of 10 million rows is cut at
-   about 57,000, 460,000 and 3.7 million rows; what was written before the last cut lies in
-   stretches that are now too wide, and only those rows are repaired afterwards. A pause in
+   such a load will be, so the stretches are cut for eight times the rows seen so far, and
+   each is cut in two again every time the rows have doubled. A stretch keeps its bounds
+   when it is cut, so the rows written by the last two cuts before still lie where they
+   belong, in a wider stretch that has room for them. Example: a load of 10 million rows is
+   cut at 1.25, 2.5 and 5 million rows; the rows written before 1.25 million lie in
+   stretches that are now too wide, and only those are repaired afterwards. A pause in
    the load does not end the hold: the rows stay held until five seconds pass with none
    arriving. Before, one quiet second wrote them all out, and the next cut had them all
    repaired (in a test, 150,000 rows written twice instead of 25,000).
@@ -83,11 +85,17 @@ red frame is where a page of the newest rows looks.
 - **A row that arrives out of order is indexed twice**: once when it arrives, once when it is
   repaired. Rules 5 and 6 avoid that for a build and for most of a late load, not for
   scattered writes the index keeps up with.
-- **The cuts of rule 6 are blind to how long the load goes on.** Between an eighth and all of
-  a late load's rows are written again, about four in ten typically, depending on where the
-  last cut falls. The held rows are not counted against the node's memory limit.
-  Example, two AWS runs of the same 10 million rows on 2026-12-03: the last cut fell at 3.7
-  million rows in one and at 7.4 million in the other, and the repair took 108 s and 351 s.
+- **The cuts of rule 6 are blind to how long the load goes on.** Between an eighth and a
+  quarter of a late load's rows are written again, depending on where the last cut falls.
+  The held rows are not counted against the node's memory limit.
+  Until 2026-12-04 a cut was for eight times the rows and sent back every row written before
+  it, so it was between an eighth and all. Example, two AWS runs of the same 10 million rows
+  on 2026-12-03: the last cut fell at 3.7 million rows in one and at 7.4 million in the
+  other, and the repair took 108 s and 351 s. With the bounds kept, a local load of 6 million
+  rows had 0.78 million written again for 4.74 million, and was in order in 187 s for 247 s;
+  one of 10 million had 1.59 million for 4.75 million, and took as long, because the rows
+  held when the load ends are written one stretch at a time and there are more stretches
+  then. Not measured on AWS yet.
   Letting the repair run before the load has ended was tried and does not help: it finished
   7% sooner and wrote four times the rows.
 - **How fast a late load arrives is set outside the index.** The node reads each changed row
@@ -108,6 +116,7 @@ red frame is where a page of the newest rows looks.
 | A late load through the change log held by stretch | vector-store `2268fcd` |
 | The hold kept through a pause in the load | vector-store `c7e6f4e` |
 | The setting for the row fetches of a late load | vector-store `34e3641` |
+| Cuts that keep the bounds and the rows of the two before | vector-store `63bf3f3` |
 | The two runs and the repair tried during the hold | vector-store `60415e6` (notes and the benchmark's switches) |
 | A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `1421fab` |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |
