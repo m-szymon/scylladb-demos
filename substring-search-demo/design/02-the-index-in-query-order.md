@@ -62,6 +62,11 @@ of five values, and a timestamp either way. The index held millions of entries f
 
 - **An ordering column must be an integer, a date, a time or a timestamp.** Rows where it is
   null are not in the index, as a materialized view leaves out rows with a null key.
+- **An ordering column may change, at a cost.** The row is taken out of the index and written
+  again at its new place, as when its text changes. Example: `UPDATE users SET registered_at =
+  ... WHERE id = 7` moves user 7 in the order, and setting the column to null takes the user
+  out of the index. (Until 2026-12-04 such a change did not reach the index: only a change of
+  the text did.)
 - **The order is fixed when the index is created.** A new order is a new index, and each index
   is a full copy in the index node's memory.
 - **A query whose order no index has is refused**, not answered slowly.
@@ -74,5 +79,6 @@ of five values, and a timestamp either way. The index held millions of entries f
 | No ordering column | vector-store `6bd2529`, scylladb `863e3e1039` |
 | `order_by` | vector-store `cdf0f56`, scylladb `d0eaac2ae4` |
 | Either direction | vector-store `82bc024` |
+| A change of an ordering column alone | vector-store `febf805` |
 | A range on the first column | vector-store `20fa6c3`, scylladb `8bd3d7a15c` |
 | Picking the index that fits | scylladb `d4cc85e796` |
