@@ -92,10 +92,10 @@ red frame is where a page of the newest rows looks.
   it, so it was between an eighth and all. Example, two AWS runs of the same 10 million rows
   on 2026-12-03: the last cut fell at 3.7 million rows in one and at 7.4 million in the
   other, and the repair took 108 s and 351 s. With the bounds kept, a local load of 6 million
-  rows had 0.78 million written again for 4.74 million, and was in order in 187 s for 247 s;
-  one of 10 million had 1.59 million for 4.75 million, and took as long, because the rows
-  held when the load ends are written one stretch at a time and there are more stretches
-  then. Not measured on AWS yet.
+  rows had 0.78 million written again for 4.74 million, and was in order in 181 s for 247 s;
+  one of 10 million had 1.57 million for 4.75 million, and was in order in 299 s for 328 s.
+  The rows still held when a load ends are written a few neighbouring stretches at a time,
+  the ones that end as one piece anyway. Not measured on AWS yet.
   Letting the repair run before the load has ended was tried and does not help: it finished
   7% sooner and wrote four times the rows.
 - **How fast a late load arrives is set outside the index.** The node reads each changed row
@@ -117,6 +117,7 @@ red frame is where a page of the newest rows looks.
 | The hold kept through a pause in the load | vector-store `c7e6f4e` |
 | The setting for the row fetches of a late load | vector-store `34e3641` |
 | Cuts that keep the bounds and the rows of the two before | vector-store `63bf3f3` |
+| The rows left at a load's end written a wider stretch at a time | vector-store `45f1790` |
 | The two runs and the repair tried during the hold | vector-store `60415e6` (notes and the benchmark's switches) |
 | A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `1421fab` |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |
