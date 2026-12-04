@@ -86,6 +86,14 @@ red frame is where a page of the newest rows looks.
 - **The cuts of rule 6 are blind to how long the load goes on.** Between an eighth and all of
   a late load's rows are written again, about four in ten typically, depending on where the
   last cut falls. The held rows are not counted against the node's memory limit.
+  Example, two AWS runs of the same 10 million rows on 2026-12-03: the last cut fell at 3.7
+  million rows in one and at 7.4 million in the other, and the repair took 108 s and 351 s.
+  Letting the repair run before the load has ended was tried and does not help: it finished
+  7% sooner and wrote four times the rows.
+- **How fast a late load arrives is set outside the index.** The node reads each changed row
+  from the table, 12 at a time for each index. A setting raises that
+  (`VECTOR_STORE_CDC_FETCH_CONCURRENCY`): with 48 the same load was read in 318 s for 651 s,
+  and the longer repair above took most of it back.
 - **The write path under it will change** when rows are sent in batches (VECTOR-1186).
 
 ## Code
@@ -99,5 +107,7 @@ red frame is where a page of the newest rows looks.
 | A build's rows held by stretch of the order | vector-store `945ff3b` |
 | A late load through the change log held by stretch | vector-store `2268fcd` |
 | The hold kept through a pause in the load | vector-store `c7e6f4e` |
+| The setting for the row fetches of a late load | vector-store `34e3641` |
+| The two runs and the repair tried during the hold | vector-store `60415e6` (notes and the benchmark's switches) |
 | A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `1421fab` |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |
