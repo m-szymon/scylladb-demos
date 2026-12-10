@@ -34,20 +34,22 @@ A node with four threads serves searches on index A while index B is being built
 The three numbers are settings, and they take effect without a restart.
 
 The repair that puts fresh rows where they belong counts as build rows too. It keeps a thread
-of its own, because one step holds the index's lock for most of a second, but before each such
-hold it waits for a turn among the build rows, and a pool thread stays idle for as long as the
-hold lasts. Before, a signal read ten times a second held the repair back whenever writes had
+of its own, because one step borrows the index's writer for most of a second, but before each
+such hold it waits for a turn among the build rows, and a pool thread stays idle for as long as
+the hold lasts. Before, a signal read ten times a second held the repair back whenever writes had
 waited in the queue, which under a mixed load was most of the time: with 3 million rows written
 beside 8 searching clients the writes now finish in 63 s instead of 98 and the median search
 takes 2.9 ms instead of 6.9.
 
-That brought a second problem into view. While the repair holds an index's lock, the writes to
-that index used to wait for it on the pool threads that had taken them, until every thread was
-waiting and the searches behind them: one search in a hundred took 275 ms. A write that finds
-the lock held now leaves its change in a queue of the index and frees its thread at once, and
-whoever holds the lock applies the queue, in order, as it lets go. The slowest 1% of searches
-in the same run take 18 to 20 ms, the longest under 90 ms instead of 0.9 s, and half again as
-many searches get done.
+That brought a second problem into view. While the repair holds an index's writer, the writes
+to that index used to wait for it on the pool threads that had taken them, until every thread
+was waiting and the searches behind them: one search in a hundred took 275 ms. Now no write
+waits on a pool thread. A change goes into a buffer of its index, and the buffer is applied
+before the writer is lent to the repair and again when it comes back, so the changes land
+after whatever the repair wrote (see "Writers that come and go" below). The slowest 1% of
+searches in the same run take 18 to 20 ms, the longest under 90 ms instead of 0.9 s, and half
+again as many searches get done. These numbers were measured before the move to upstream's
+write sessions, on a queue the series had of its own, which did the same.
 
 ## Three things the first version got wrong
 
@@ -58,7 +60,9 @@ many searches get done.
   takes it at once and tells the sender when there is room.
 - **Build rows must not take every thread.** They all need the same lock on their index, and a
   commit holds it for about 30 ms. In a quiet moment every thread took one and waited behind
-  the commit, leaving none for the next search. Hence the cap at half.
+  the commit, leaving none for the next search. Hence the cap at half. Build rows no longer
+  wait there since the changes of an index wait in its buffer; the cap is kept, and what the
+  node does without it has not been measured.
 
 ## A stall that was not about scheduling
 
@@ -89,17 +93,87 @@ finishes the first one takes the next from the queue itself, and the next, for u
 That is one passing for about fifteen jobs. A search that arrives in the meantime ends the
 run at the next job, so it waits no longer than before.
 
+The table is from before the move to write sessions. There a build's rows are written a whole
+buffer at a time, on a thread of the flush's own, so few jobs are this small any more; the
+rule is still in place for the ones that are.
+
 | Four builds of 1 million rows beside searches | Builds ready in | Searches a second | 99th percentile |
 |---|---|---|---|
 | One passing per build job | 25-28 s | 1193-1200 | 4.6-5.1 ms |
 | Jobs that travel together | 21-22 s | 1161-1168 | 4.9-5.0 ms |
 
+## Writers that come and go
+
+Upstream changed how an index is written twice while this series was made, and the series was
+moved onto each. First the changes of an index were taken a batch at a time
+([vector-store #698](https://github.com/scylladb/vector-store/pull/698)). Then an index got a
+writer only while it has something to write
+([vector-store #719](https://github.com/scylladb/vector-store/pull/719)): its changes wait in
+a buffer, and a *write session* takes an indexing thread from a budget all the indexes share,
+makes a writer, writes the buffer out, commits, and lets the writer go when nothing is left
+to merge.
+
+Example: a node with four threads has ten indexes, and two of them are being written. Before,
+each of the ten kept a writer with its own indexing threads, busy or not. Now the two that
+are written hold a thread or more each, the other eight hold none, and when a third index
+gets a write its session waits for a thread and the busy ones take turns with it.
+
+What the series does on top of that:
+
+- **The writer is lent to the repair.** A repair step reads rows and writes them back with
+  nothing written in between. It asks the session for the writer; the session applies the
+  buffer, lends the writer, and applies what came meanwhile when it gets the writer back. At
+  most 65,536 changes wait in a buffer; past that the reader that sends them is slowed.
+- **A flush has a class and a thread of its own.** Writing a buffer out takes a pool thread's
+  place in its class, build rows or live writes, and runs on a separate thread while the pool
+  thread waits. The reason is memory, not scheduling: a flush allocates a document for every
+  row and the storage library frees them later, many at once, and the thread that allocated
+  them pays for that in its next allocations. On a pool thread those were the next search's.
+  One search every 200 ms beside a load of 2 million rows into another index took 1.05 to
+  1.11 ms at the median and 3.0 to 3.5 ms at the 99th percentile; with the flushes on their
+  own threads, 0.53 to 0.56 ms and 1.3 ms.
+- **A pattern index runs four merges at a time.** After a load the tick asks for many small
+  merges at once and the repair waits for the ones running. With the one or two merges a
+  writer runs by default, the repair of a late load of 6 million rows took 32 s for 21 s;
+  with four it takes 21 s again.
+
+One index of 10 million rows on 4 CPUs, before the move and after, two runs each: built from
+the table in 50.4 and 49.6 s before, 49.4 and 62.0 s after (the 62 s was not explained and
+did not come again); loaded through the change log in 262.9 s before, 261.8 s after. A local
+benchmark, not a cluster run.
+
+On AWS (2026-12-10), the same plan before the move and after it, one run each (runs
+`a00c2c7b` and `f7dffbe6`): three indexes built at once over 10 million loaded rows, then 15
+query phases.
+
+| | Before the move | On write sessions |
+|---|---|---|
+| The three builds searchable, after the indexes were created | 182, 197, 212 s | 142, 157, 172 s |
+| Each settled after that | 31 s | 31 s |
+| Pieces in an index | 84 to 85 | 85 to 86 |
+| Two-character keywords, 64 clients | 17,001 queries/s, 99th percentile 9.1 ms | 17,836 queries/s, 8.6 ms |
+| A common eight-character keyword, where the index node is the limit | 10,184 queries/s | 10,111 queries/s |
+| A keyword that matches nothing | 67,196 queries/s | 67,031 queries/s |
+| All 15 phases, queries a second | | between 3% fewer and 9% more |
+
+Two runs of one build differ by up to 20%, so this says the move cost nothing, not that the
+builds got faster.
+
+The load through the change log, the same day (runs `1152d6a9` before and `bf96353b` after):
+the three indexes caught up 606 to 621 s after the load before the move and 546 to 576 s
+after it, and the index in the table's order settled 94 s and 63 s later. That index ended
+at 118 pieces where it had 80, each as narrow, and a keyword that matches nothing, which
+looks into every piece, was answered 59,600 times a second for 68,500. The pieces are not the
+move's doing: the load's last cut fell elsewhere, which left 128 stretches of 78,000 rows
+where the other run had 160 of 62,000, and only the smaller ones fit a merge in pairs (see
+[Keep each piece narrow](04-narrow-pieces.md), rule 6 and the limits).
+
 ## A build's threads at a lower priority
 
 The queues decide which job a pool thread takes next. They do not cover the threads the
 storage library starts itself to index a writer's rows. Example: four indexes being built on a
-node with 4 CPUs is the pool's four threads, eight indexing threads and the merge threads, all
-wanting the same four CPUs at one priority. The searches that still took 20 ms or more there
+node with 4 CPUs is the pool's four threads, the writers' indexing threads and the merge
+threads, all wanting the same four CPUs at one priority. The searches that still took 20 ms or more there
 spent 0.3 to 2 ms working and the rest waiting for a CPU.
 
 The indexing threads of an index being built now run at a lower priority (ten levels of
@@ -110,7 +184,7 @@ would fall behind its table.
 
 Four builds beside the searches of a fifth index, 4 CPUs, six runs each way: the slowest 1%
 of searches take 4.7 to 5.3 ms instead of 7.0 to 8.6 ms, and the builds take as long as
-before. A local benchmark, not a cluster run.
+before. A local benchmark, not a cluster run, from before the move to write sessions.
 
 ## The evidence
 
@@ -125,7 +199,7 @@ second index of 1 million rows being built, on 4 threads:
 | and the reload fix | 6 to 7% fewer | 0.18 ms | 5.3 ms |
 
 Without a build the 99th percentile is 1.6 ms. Rows 2 to 4 are two runs each. This is a local
-benchmark on a laptop, not a cluster run.
+benchmark on a laptop, not a cluster run, from before the move to write sessions.
 
 ## Why this part is marked "working"
 
@@ -143,14 +217,18 @@ benchmark on a laptop, not a cluster run.
 
 | What | Where |
 |---|---|
-| Live writes ahead of searches, with a floor for searches | [worker.rs](../../vector-store/crates/vector-store/src/worker.rs); vector-store `d44dd54` |
-| The class for build rows, and its cap | vector-store `a27b78b` |
-| Settings that follow a configuration reload | vector-store `7fb0857` |
-| The repair taking its turn among the build rows | vector-store `c5e36d5` |
-| Writes that do not wait for a held lock on a pool thread | vector-store `6d33b5a` |
+| Live writes ahead of searches, with a floor for searches | [worker.rs](../../vector-store/crates/vector-store/src/worker.rs); vector-store `ac33047` |
+| The class for build rows, and its cap | vector-store `390b308` |
+| Settings that follow a configuration reload | vector-store `641d930` |
+| The repair taking its turn among the build rows | vector-store `5d93299` |
+| Changes that wait in a buffer for a write session | upstream [vector-store #719](https://github.com/scylladb/vector-store/pull/719) |
+| The writer lent to the repair (`Index::lock_writer`) | [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `1d9f099` |
+| The bound on the changes that wait | vector-store `373ad9f` |
+| A flush on a thread of its own, in a pool thread's place | vector-store `86e064b` |
+| Four merges at a time for a pattern index | vector-store `1c6a535` |
 | The lock that slept 100 ms | [tantivy/memory_directory.rs](../../vector-store/crates/vector-store/src/tantivy/memory_directory.rs); upstream [vector-store #720](https://github.com/scylladb/vector-store/pull/720) |
-| A build's commits and reloads counted with its rows | vector-store `3187b73` (commits), `33584be` (reloads) |
-| Writes taken a batch at a time (upstream's), cut into runs of one class | upstream [vector-store #698](https://github.com/scylladb/vector-store/pull/698); vector-store `a27b78b` (the runs), `bf018b3` |
-| Build jobs that share one passing to the helper thread | vector-store `3e02d58` |
-| A build's indexing threads at a lower priority | vector-store `5464cd9` |
-| The benchmark | vector-store `725dc3e` |
+| A build's commits and reloads counted with its rows | vector-store `150a173` (commits), `b226b2e` (reloads) |
+| Writes taken a batch at a time (upstream's, replaced by write sessions since) | upstream [vector-store #698](https://github.com/scylladb/vector-store/pull/698) |
+| Build jobs that share one passing to the helper thread | vector-store `f271b96` |
+| A build's indexing threads at a lower priority | vector-store `2edaa1e` |
+| The benchmark | vector-store `78ff6fb` |

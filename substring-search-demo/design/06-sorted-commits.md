@@ -53,12 +53,13 @@ On the cluster, with 5,000 writes/s running beside the queries, entries read per
   piece is now visited run by run where it used to be read whole. Same limit as in
   [Read a piece from the end](05-reading-a-piece.md).
 - **Rows are held in memory until the commit**, one second's worth at most.
-- **This will move** when rows are sent to the index in batches (VECTOR-1186): a batch is the
-  natural thing to sort.
+- **The write path under it changed upstream**, to batches of changes and then to write
+  sessions (see [Three classes of work](09-three-classes.md), "Writers that come and go").
+  The sort stayed where it was, at the commit.
 
 ## Code
 
 | What | Where |
 |---|---|
-| Holding, sorting and writing a commit's rows | `write_held` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `53b4f4f` |
-| The first stretch divided among overlapping runs | vector-store `67cb8ee` |
+| Holding, sorting and writing a commit's rows | `write_held` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `c2c12e5` |
+| The first stretch divided among overlapping runs | vector-store `66357f8` |

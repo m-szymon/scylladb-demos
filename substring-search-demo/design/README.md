@@ -82,7 +82,7 @@ they took 19 to 21 s, and the searches beside them keep 98% of their rate where 
 
 | Repository | Branch | What is there |
 |---|---|---|
-| [vector-store](../../vector-store) | `pattern-index-poc-upstream` | the index: `crates/vector-store/src/pattern_index/` |
+| [vector-store](../../vector-store) | `pattern-index-poc-linear` | the index: `crates/vector-store/src/pattern_index/` |
 | [scylladb](../../scylladb) | `pattern-index-poc-upstream-split` | the query path: `cql3/statements/external_search/` |
 | [scylla-cluster-tests](../../scylla-cluster-tests) | `pattern-index-poc-upstream` | the benchmark: `substring_test.py` |
 

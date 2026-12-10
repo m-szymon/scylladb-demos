@@ -76,9 +76,9 @@ of five values, and a timestamp either way. The index held millions of entries f
 | What | Where |
 |---|---|
 | The sort key | [order.rs](../../vector-store/crates/vector-store/src/pattern_index/order.rs) |
-| No ordering column | vector-store `6bd2529`, scylladb `863e3e1039` |
-| `order_by` | vector-store `cdf0f56`, scylladb `d0eaac2ae4` |
-| Either direction | vector-store `82bc024` |
-| A change of an ordering column alone | vector-store `febf805` |
-| A range on the first column | vector-store `20fa6c3`, scylladb `8bd3d7a15c` |
+| No ordering column | vector-store `b432133`, scylladb `863e3e1039` |
+| `order_by` | vector-store `c9eef71`, scylladb `d0eaac2ae4` |
+| Either direction | vector-store `e934a96` |
+| A change of an ordering column alone | vector-store `abe4ada` |
+| A range on the first column | vector-store `edc3e79`, scylladb `8bd3d7a15c` |
 | Picking the index that fits | scylladb `d4cc85e796` |

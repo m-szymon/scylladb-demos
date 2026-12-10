@@ -88,10 +88,10 @@ writes 28% and 30% more. Queries limited by the client or by ScyllaDB did not ch
 
 | What | Where |
 |---|---|
-| The runs of a piece, read as a merge by key | `walk_runs` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `b1d7461` |
-| How much a pass takes from each run | vector-store `2661a76`, `67cb8ee` |
-| The sweep after a pass with no match | vector-store `ecbdf85`; counting, `af5e6d8` |
-| Reading a piece whole | vector-store `8201e99` |
-| Overlapping pieces read in rounds | vector-store `6d233c5` |
-| The pieces of the index prepared once for all searches | `Layout` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `784a4b4` |
-| The page-cost matrix | vector-store `8bb94f1` |
+| The runs of a piece, read as a merge by key | `walk_runs` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `11b868e` |
+| How much a pass takes from each run | vector-store `6fa9281`, `66357f8` |
+| The sweep after a pass with no match | vector-store `5f1119c`; counting, `399a122` |
+| Reading a piece whole | vector-store `b2b8ed6` |
+| Overlapping pieces read in rounds | vector-store `7afa98e` |
+| The pieces of the index prepared once for all searches | `Layout` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `b955ec6` |
+| The page-cost matrix | vector-store `28c122e` |

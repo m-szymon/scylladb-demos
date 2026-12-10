@@ -65,6 +65,13 @@ red frame is where a page of the newest rows looks.
    the two pieces and the places in them: it now hands those over, and the other 198 pieces
    are passed by without a lookup. Only a piece made while the step ran (two pieces merged
    meanwhile) is searched by key, as all were before.
+8. **Held rows outlive a writer.** Since the move to upstream's write sessions an index has a
+   writer only while it has something to write (see
+   [Three classes of work](09-three-classes.md), "Writers that come and go"). The rows held
+   by rules 5 and 6 belong to the index, not to the writer. Example: a build holds 340,000
+   rows when its writer gives its thread to another index; the rows stay with the index, and
+   the next writer writes them, a stretch at a time as before. The tick starts a writer for
+   held rows alone, so they are not left waiting for the next change to arrive.
 
 ## The evidence
 
@@ -72,8 +79,10 @@ red frame is where a page of the newest rows looks.
 |---|---|
 | 10 million rows loaded through the change log into three indexes | all caught up 11 minutes after the load, and settled 5 minutes later at about 72 pieces each (AWS run `9a843776`) |
 | An index built over 10 million loaded rows, locally on 4 CPUs | searchable in 82 s and settled 7 s later, no row written twice; before rule 5: 58 s, then 250 s of repair |
+| Three indexes built at once over 10 million loaded rows, on AWS, before the move to write sessions and after it | searchable 182 to 212 s after they were created and 142 to 172 s; either way each settled 31 s later at 84 to 86 pieces, none overlapping, no row written twice (AWS runs `a00c2c7b`, `f7dffbe6`; one run each, and the 40 s are about what two runs differ by) |
 | The same load with late rows held by stretch (rule 6), the index in the table's order | caught up 591 s after the load and settled 336 s later, against 560 s and 459 s without (AWS runs `f7f4fb79`, `9c9cba9d`; one run each, and the gain is little over what two runs differ by) |
 | The same again with rows deleted where they are (rule 7) | settled 147 s after catching up, against 336 s; a repair step every 0.23 s instead of every second (AWS run `9c3cdbb2` against `f7f4fb79`) |
+| 10 million rows loaded through the change log into three indexes, before the move to write sessions and after it | caught up 606 to 621 s after the load and 546 to 576 s; the index in the table's order settled 94 s and 63 s later, the other two 31 s. That index ended at 80 pieces before and 118 after, all narrow (AWS runs `1152d6a9`, `bf96353b`; one run each). The pieces follow where the cuts of rule 6 fell: 160 stretches of about 62,000 rows in the first run, which merged in pairs, and 128 of about 78,000 in the second, where a pair is over the three quarters of the cap a merge may fill, so only 10 pairs merged |
 | A page of 20 on a settled index, 2 million rows | 0.02 to 0.07 ms |
 | The same before the repair has run | 0.15 to 0.43 ms |
 | Under 5,000 writes/s, the same queries | 12,300 against 16,900 queries/s with no writes (AWS run `9a843776`) |
@@ -98,26 +107,36 @@ red frame is where a page of the newest rows looks.
   the ones that end as one piece anyway. Not measured on AWS yet.
   Letting the repair run before the load has ended was tried and does not help: it finished
   7% sooner and wrote four times the rows.
+- **How many pieces a late load leaves is chance too.** The stretches come out between half
+  and all of what a merge may fill, depending on where the last cut fell, and two neighbours
+  merge only when both fit. The same 10 million rows ended as 70, 80, 84 and 118 pieces in
+  four AWS runs; a keyword that matches nothing, which looks into every piece, was answered
+  59,600 times a second at 118 pieces for 68,500 at 80.
 - **How fast a late load arrives is set outside the index.** The node reads each changed row
   from the table, 12 at a time for each index. A setting raises that
   (`VECTOR_STORE_CDC_FETCH_CONCURRENCY`): with 48 the same load was read in 318 s for 651 s,
   and the longer repair above took most of it back.
-- **The write path under it will change** when rows are sent in batches (VECTOR-1186).
+- **The write path under it changed twice upstream**, to batches of changes and then to
+  write sessions, and the series was moved onto each. The measurements on this page are from
+  before the move to write sessions, unless a row says otherwise; the builds and the query
+  phases were run again after it and came out the same (see
+  [Three classes of work](09-three-classes.md), "Writers that come and go").
 
 ## Code
 
 | What | Where |
 |---|---|
-| The cap, the two kinds, merging from the tick | vector-store `48952a8`, scylladb `2bfd34512e` |
-| The repair (`rewrite`) | vector-store `e2e8725` |
-| No repair during a full scan or while changes lag | vector-store `edc0ffd` |
-| The repair gives way to writes | vector-store `1eb67b7` (between its holds), `c5e36d5` (a turn in the pool; replaces the rule of `b00104e`) |
-| A build's rows held by stretch of the order | vector-store `945ff3b` |
-| A late load through the change log held by stretch | vector-store `2268fcd` |
-| The hold kept through a pause in the load | vector-store `c7e6f4e` |
-| The setting for the row fetches of a late load | vector-store `34e3641` |
-| Cuts that keep the bounds and the rows of the two before | vector-store `63bf3f3` |
-| The rows left at a load's end written a wider stretch at a time | vector-store `45f1790` |
-| The two runs and the repair tried during the hold | vector-store `60415e6` (notes and the benchmark's switches) |
-| A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `1421fab` |
+| The cap, the two kinds, merging from the tick | vector-store `1d9f099`, scylladb `2bfd34512e` |
+| The repair (`rewrite`) | vector-store `7cbb96c` |
+| No repair during a full scan or while changes lag | vector-store `3f46669` |
+| The repair gives way to writes | vector-store `1d9f099` (the writer lent between flushes), `5d93299` (a turn in the pool; replaces the rule of `c3609af`) |
+| Held rows kept by the index from one writer to the next | `Hold` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `9d7c29f` |
+| A build's rows held by stretch of the order | vector-store `9d7c29f` |
+| A late load through the change log held by stretch | vector-store `70d3f5a` |
+| The hold kept through a pause in the load | vector-store `b3349ab` |
+| The setting for the row fetches of a late load | vector-store `8e085ef` |
+| Cuts that keep the bounds and the rows of the two before | vector-store `37066ba` |
+| The rows left at a load's end written a wider stretch at a time | vector-store `f1361b5` |
+| The two runs and the repair tried during the hold | vector-store `c7b5c8d` (notes and the benchmark's switches) |
+| A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `07df707` |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |
