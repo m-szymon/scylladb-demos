@@ -26,7 +26,7 @@ A page of the 20 highest rows needs only the top of each run. The index:
 
 ![One piece of four sorted runs, and what a page reads of it](img/walk.svg)
 
-## Four refinements
+## Refinements
 
 Each was added because the measurement of a page over many shapes of data showed one shape
 costing far more than the rest.
@@ -35,6 +35,12 @@ costing far more than the rest.
   common one narrow.
 - **Rows in no order are read in blocks.** A block that cannot reach the page, by its highest
   row, is skipped.
+- **A block of rows in no order does not hold the other runs back.** The line of step 2 is
+  drawn from what each run may still hold. A run of rows in no order may hold anything, so
+  it used to pull the line up to its top, and the sorted runs beside it gave almost nothing
+  each pass. Such a run now draws no line. Example: a piece of 150,000 sorted rows with
+  2,000 rows updated a few at a time, which end up as one such run at the end of the piece:
+  a page of 200 read 2,541 index entries where 400 would do, and reads 718 now.
 - **Runs with no match are found in one sweep** and left out, after a pass that met nothing.
   Where the runs lie among one another, the sweep also counts the matches it passes: if they
   stay few, it has read the whole piece and the search of that piece ends there; if they come
@@ -63,6 +69,12 @@ On the cluster, the same change took a frequent keyword from 7,300 entries read 
 run `7a300b9d`) to about 50 (run `9a843776`).
 
 A larger piece no longer costs a page anything, which it did before.
+
+Rows updated a few at a time (the example above, locally on 4 CPUs): a page of 200 took
+0.39 ms before the run of rows in no order stopped drawing the line and 0.20 ms after,
+against about 0.2 ms on the piece before the updates. Over the page-cost matrix on 2 million
+rows the change costs nothing where it does not apply (0.99 to 1.00 of the time) and is up
+to three times faster for single pages on an index not yet tidied.
 
 Preparing the pieces once took the time inside the index for a query to about a third on the
 cluster (AWS run `3a8a400c` against `9c9cba9d`, 10 million rows, one run each): a keyword that
@@ -93,5 +105,6 @@ writes 28% and 30% more. Queries limited by the client or by ScyllaDB did not ch
 | The sweep after a pass with no match | vector-store `5f1119c`; counting, `399a122` |
 | Reading a piece whole | vector-store `b2b8ed6` |
 | Overlapping pieces read in rounds | vector-store `7afa98e` |
+| A run of rows in no order draws no line | `scattered` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `5a73334` |
 | The pieces of the index prepared once for all searches | `Layout` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `b955ec6` |
 | The page-cost matrix | vector-store `28c122e` |

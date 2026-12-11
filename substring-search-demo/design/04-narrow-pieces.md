@@ -72,6 +72,14 @@ red frame is where a page of the newest rows looks.
    rows when its writer gives its thread to another index; the rows stay with the index, and
    the next writer writes them, a stretch at a time as before. The tick starts a writer for
    held rows alone, so they are not left waiting for the next change to arrive.
+9. **A piece that has collected many runs is written again.** Each repair step adds its rows
+   to a piece as one more sorted run (see [Reading a piece](05-reading-a-piece.md)), and a
+   page reads a little of every run. Until now only a piece that grew past the cap was
+   written again in one order. On a table whose rows are only updated no piece grows, so the
+   runs piled up. Example: 2 million rows, 100,000 of them updated 45 times over: the piece
+   a page is read from went from 13 runs to 58, and a page of 200 from 0.2 ms to 0.48 ms. A
+   piece with more than 16 runs lying among one another is now repaired as if it were over
+   the cap: a step writes its rows again in one order.
 
 ## The evidence
 
@@ -83,6 +91,7 @@ red frame is where a page of the newest rows looks.
 | The same load with late rows held by stretch (rule 6), the index in the table's order | caught up 591 s after the load and settled 336 s later, against 560 s and 459 s without (AWS runs `f7f4fb79`, `9c9cba9d`; one run each, and the gain is little over what two runs differ by) |
 | The same again with rows deleted where they are (rule 7) | settled 147 s after catching up, against 336 s; a repair step every 0.23 s instead of every second (AWS run `9c3cdbb2` against `f7f4fb79`) |
 | 10 million rows loaded through the change log into three indexes, before the move to write sessions and after it | caught up 606 to 621 s after the load and 546 to 576 s; the index in the table's order settled 94 s and 63 s later, the other two 31 s. That index ended at 80 pieces before and 118 after, all narrow (AWS runs `1152d6a9`, `bf96353b`; one run each). The pieces follow where the cuts of rule 6 fell: 160 stretches of about 62,000 rows in the first run, which merged in pairs, and 128 of about 78,000 in the second, where a pair is over the three quarters of the cap a merge may fill, so only 10 pairs merged |
+| 2 million rows, 100,000 of them updated 45 times over, a page of 200 at the start and at the end, locally on 4 CPUs | 0.23 and 0.47 ms before rule 9; 0.23 and 0.24 ms with it. The repair writes 2.3 rows for each updated row instead of 1.0. With the limit at 32 runs instead of 16: 0.24 and 0.34 ms, 1.5 rows |
 | A page of 20 on a settled index, 2 million rows | 0.02 to 0.07 ms |
 | The same before the repair has run | 0.15 to 0.43 ms |
 | Under 5,000 writes/s, the same queries | 12,300 against 16,900 queries/s with no writes (AWS run `9a843776`) |
@@ -91,6 +100,9 @@ red frame is where a page of the newest rows looks.
 
 - **The rules for when to repair are several and were each added after a measurement went
   wrong.** They work together, but they are hard to reason about.
+- **Rule 9 trades repair work for search time, and the limit of 16 runs was picked from one
+  local measurement.** On a table that is only updated the repair writes a little over twice
+  the rows it did. Not measured on AWS yet.
 - **A row that arrives out of order is indexed twice**: once when it arrives, once when it is
   repaired. Rules 5 and 6 avoid that for a build and for most of a late load, not for
   scattered writes the index keeps up with.
@@ -139,4 +151,5 @@ red frame is where a page of the newest rows looks.
 | The rows left at a load's end written a wider stretch at a time | vector-store `f1361b5` |
 | The two runs and the repair tried during the hold | vector-store `c7b5c8d` (notes and the benchmark's switches) |
 | A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `07df707` |
+| A piece of many runs written again | `RUNS_REWRITE` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `f8fa462` |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |
