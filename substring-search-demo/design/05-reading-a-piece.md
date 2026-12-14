@@ -105,6 +105,6 @@ writes 28% and 30% more. Queries limited by the client or by ScyllaDB did not ch
 | The sweep after a pass with no match | vector-store `5f1119c`; counting, `399a122` |
 | Reading a piece whole | vector-store `b2b8ed6` |
 | Overlapping pieces read in rounds | vector-store `7afa98e` |
-| A run of rows in no order draws no line | `scattered` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `5a73334` |
+| A run of rows in no order draws no line | `scattered` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `67781c9` |
 | The pieces of the index prepared once for all searches | `Layout` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `b955ec6` |
 | The page-cost matrix | vector-store `28c122e` |
