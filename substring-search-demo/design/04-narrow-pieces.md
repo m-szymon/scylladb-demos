@@ -156,5 +156,5 @@ red frame is where a page of the newest rows looks.
 | The rows left at a load's end written a wider stretch at a time | vector-store `f1361b5` |
 | The two runs and the repair tried during the hold | vector-store `c7b5c8d` (notes and the benchmark's switches) |
 | A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `07df707` |
-| A piece of many runs written again, once no fresh rows wait (not on the main line) | `RUNS_REWRITE` on vector-store branch `pattern-index-poc-followup-next`, `e3cd7d3`; why it is off the main line: [postponed.md](../../vector-store/docs/dev/pattern/postponed.md), 9 |
+| A piece of many runs written again, once no fresh rows wait (not on the main line) | `RUNS_REWRITE` on vector-store branch `pattern-index-poc-followup`, `e3cd7d3`; why it is off the main line: [postponed.md](../../vector-store/docs/dev/pattern/postponed.md), 9 |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |
