@@ -52,6 +52,13 @@ costing far more than the rest.
   when the index is reloaded after a commit. Every search used to fetch and sort them itself,
   about 0.22 microseconds for every piece the index has, opened or not. Example: an index of
   126 pieces and a keyword no row holds, 27.8 microseconds a page before and 10.0 now.
+- **The stored names are kept in small blocks.** Where the index entries cannot say whether
+  a row matches, the row's stored name is read and compared. Names are stored compressed in
+  blocks, and reading one name unpacks its whole block. The blocks were 16 KB, the library's
+  default, so a keyword in few rows unpacked 16 KB for each name it checked, 5 to 6
+  microseconds each, and that was most of its page. The blocks are 4 KB now. Example: a
+  keyword of 8 letters found in 18 of 2 million names: a page took 184 microseconds, 115 of
+  them reading 21 stored names; it takes 129 now.
 
 ## The evidence
 
@@ -81,6 +88,19 @@ cluster (AWS run `3a8a400c` against `9c9cba9d`, 10 million rows, one run each): 
 matches nothing gave 38% and 55% more queries a second, an eight-character keyword under
 writes 28% and 30% more. Queries limited by the client or by ScyllaDB did not change.
 
+Small blocks for the stored names (AWS run `7b8efcbd` against `46007f8d`, 10 million rows, one
+run each): for a keyword of 8 letters common in the names, the time inside the index for a
+page of 20 went from 0.32 to 0.23 ms and for a page of 200 from 1.59 to 1.10 ms, with 26%
+and 25% more searches answered, and 27% more while 5,000 rows a second were being moved. A
+keyword of 2 letters, which reads no stored name, did not change. The index is 2.8% larger.
+Locally, smaller blocks than 4 KB gain a little more for such keywords and cost the keywords
+that read many names in a row 15 to 19%, against 6 to 11% at 4 KB.
+
+The same run also tried pieces of up to 400,000 rows instead of 200,000: half as many
+pieces, the same writing during updates, and 15 to 17% more searches for that keyword on a
+page of 20 but 8% fewer on a page of 200. That is within what two runs differ by, so the
+default stays at 200,000.
+
 ## Limits
 
 - **A rare keyword in a piece of many runs** costs a visit to each run before the index knows
@@ -106,5 +126,6 @@ writes 28% and 30% more. Queries limited by the client or by ScyllaDB did not ch
 | Reading a piece whole | vector-store `b2b8ed6` |
 | Overlapping pieces read in rounds | vector-store `7afa98e` |
 | A run of rows in no order draws no line | `scattered` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `67781c9` |
+| Stored names in blocks of 4 KB | `STORE_BLOCK_BYTES` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `c63319c` |
 | The pieces of the index prepared once for all searches | `Layout` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `b955ec6` |
 | The page-cost matrix | vector-store `28c122e` |
