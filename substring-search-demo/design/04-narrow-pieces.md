@@ -105,7 +105,9 @@ red frame is where a page of the newest rows looks.
   the repair wrote 14.5 million rows for 5.6 million and fell behind: 401 pieces for 89, and
   an eight-character keyword answered 1.29 million times in ten minutes for 3.50 million.
   The rule is kept on the follow-up branch in a form that waits until no fresh rows are
-  left; that form is not measured on AWS yet.
+  left. On AWS (run `956dc0b1` against `7b8efcbd`, 2026-12-14) that form kept up with the
+  writes as well as no rule, but saved only 4 microseconds of a search after them (18 for
+  22) and made the index take 104 s to settle instead of 41, so it stays off the main line.
 - **A row that arrives out of order is indexed twice**: once when it arrives, once when it is
   repaired. Rules 5 and 6 avoid that for a build and for most of a late load, not for
   scattered writes the index keeps up with.
@@ -154,5 +156,5 @@ red frame is where a page of the newest rows looks.
 | The rows left at a load's end written a wider stretch at a time | vector-store `f1361b5` |
 | The two runs and the repair tried during the hold | vector-store `c7b5c8d` (notes and the benchmark's switches) |
 | A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `07df707` |
-| A piece of many runs written again, once no fresh rows wait (not on the main line) | `RUNS_REWRITE` on vector-store branch `pattern-index-poc-followup`, `caec846`; why it is off the main line: [postponed.md](../../vector-store/docs/dev/pattern/postponed.md), 9 |
+| A piece of many runs written again, once no fresh rows wait (not on the main line) | `RUNS_REWRITE` on vector-store branch `pattern-index-poc-followup-next`, `e3cd7d3`; why it is off the main line: [postponed.md](../../vector-store/docs/dev/pattern/postponed.md), 9 |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |
