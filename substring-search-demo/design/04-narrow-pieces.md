@@ -141,8 +141,7 @@ red frame is where a page of the newest rows looks.
   into three indexes caught up in 570 s for 1,365 s; both readers saw every change, and no row
   was read twice. On AWS, with 10 million rows (runs `00172383` with it and `89f37972`
   without, 2026-12-15, at the same time), the load was caught up 349 s after it ended for
-  530 s, and in order 63 s later for 94 s: 412 s from the load's end for 624 s. Not on the
-  main line yet.
+  530 s, and in order 63 s later for 94 s: 412 s from the load's end for 624 s.
 - **The write path under it changed twice upstream**, to batches of changes and then to
   write sessions, and the series was moved onto each. The measurements on this page are from
   before the move to write sessions, unless a row says otherwise; the builds and the query
@@ -162,7 +161,7 @@ red frame is where a page of the newest rows looks.
 | A late load through the change log held by stretch | vector-store `70d3f5a` |
 | The hold kept through a pause in the load | vector-store `b3349ab` |
 | The setting for the row fetches of a late load | vector-store `8e085ef` |
-| A changed row read once by the two readers of the change log (not on the main line) | `CdcFetches` on vector-store branch `cdc-fetch-once`, `abb5fe4` |
+| A changed row read once by the two readers of the change log | `CdcFetches` in [db_cdc/fetched.rs](../../vector-store/crates/vector-store/src/db_cdc/fetched.rs); vector-store `abb5fe4` |
 | Cuts that keep the bounds and the rows of the two before | vector-store `37066ba` |
 | The rows left at a load's end written a wider stretch at a time | vector-store `f1361b5` |
 | The two runs and the repair tried during the hold | vector-store `c7b5c8d` (notes and the benchmark's switches) |
