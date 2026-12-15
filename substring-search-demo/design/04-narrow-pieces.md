@@ -133,6 +133,14 @@ red frame is where a page of the newest rows looks.
   from the table, 12 at a time for each index. A setting raises that
   (`VECTOR_STORE_CDC_FETCH_CONCURRENCY`): with 48 the same load was read in 318 s for 651 s,
   and the longer repair above took most of it back.
+  Each of those rows was also read twice. The node follows the change log with two readers,
+  one close behind the writes and one 30 s behind, which catches the changes that reach the
+  log late. Each read the row of every change it saw, and during a late load the two see the
+  same changes at the same moment. Now the reader that sees a change first reads its row, and
+  the other one reads it only if that read failed. Example: a local load of 3 million rows
+  into three indexes caught up in 570 s for 1,365 s; both readers saw every change, and no row
+  was read twice. Not on the main line yet; on AWS the table was
+  less busy than locally, so the gain there is expected to be smaller (being measured).
 - **The write path under it changed twice upstream**, to batches of changes and then to
   write sessions, and the series was moved onto each. The measurements on this page are from
   before the move to write sessions, unless a row says otherwise; the builds and the query
@@ -152,6 +160,7 @@ red frame is where a page of the newest rows looks.
 | A late load through the change log held by stretch | vector-store `70d3f5a` |
 | The hold kept through a pause in the load | vector-store `b3349ab` |
 | The setting for the row fetches of a late load | vector-store `8e085ef` |
+| A changed row read once by the two readers of the change log (not on the main line) | `CdcFetches` on vector-store branch `cdc-fetch-once`, `abb5fe4` |
 | Cuts that keep the bounds and the rows of the two before | vector-store `37066ba` |
 | The rows left at a load's end written a wider stretch at a time | vector-store `f1361b5` |
 | The two runs and the repair tried during the hold | vector-store `c7b5c8d` (notes and the benchmark's switches) |
