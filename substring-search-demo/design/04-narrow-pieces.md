@@ -139,8 +139,10 @@ red frame is where a page of the newest rows looks.
   same changes at the same moment. Now the reader that sees a change first reads its row, and
   the other one reads it only if that read failed. Example: a local load of 3 million rows
   into three indexes caught up in 570 s for 1,365 s; both readers saw every change, and no row
-  was read twice. Not on the main line yet; on AWS the table was
-  less busy than locally, so the gain there is expected to be smaller (being measured).
+  was read twice. On AWS, with 10 million rows (runs `00172383` with it and `89f37972`
+  without, 2026-12-15, at the same time), the load was caught up 349 s after it ended for
+  530 s, and in order 63 s later for 94 s: 412 s from the load's end for 624 s. Not on the
+  main line yet.
 - **The write path under it changed twice upstream**, to batches of changes and then to
   write sessions, and the series was moved onto each. The measurements on this page are from
   before the move to write sessions, unless a row says otherwise; the builds and the query
