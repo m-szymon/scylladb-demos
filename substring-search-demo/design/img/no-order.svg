@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 296" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="A page from an index that keeps no order">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2933"/></marker></defs>
+<rect width="800" height="296" rx="10" fill="#f8f9fb"/>
+<text x="400" y="32" font-size="15" fill="#1f2933" text-anchor="middle">Any 3 matches, in no order. A green cell is a row that matches.</text>
+<text x="76" y="70" font-size="14" fill="#1f2933" font-weight="600">Index that keeps no order: its pieces walked one after another</text>
+<rect x="76" y="82" width="24" height="30" rx="4" fill="#eceff3" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="103" y="82" width="24" height="30" rx="4" fill="#2a9d6f" stroke="#2a9d6f" stroke-width="1.2"/>
+<rect x="130" y="82" width="24" height="30" rx="4" fill="#eceff3" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="157" y="82" width="24" height="30" rx="4" fill="#eceff3" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="184" y="82" width="24" height="30" rx="4" fill="#eceff3" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="211" y="82" width="24" height="30" rx="4" fill="#2a9d6f" stroke="#2a9d6f" stroke-width="1.2"/>
+<rect x="238" y="82" width="24" height="30" rx="4" fill="#eceff3" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="265" y="82" width="24" height="30" rx="4" fill="#eceff3" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="292" y="82" width="24" height="30" rx="4" fill="#eceff3" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="319" y="82" width="24" height="30" rx="4" fill="#2a9d6f" stroke="#2a9d6f" stroke-width="1.2"/>
+<rect x="346" y="82" width="24" height="30" rx="4" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="373" y="82" width="24" height="30" rx="4" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="400" y="82" width="24" height="30" rx="4" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="427" y="82" width="24" height="30" rx="4" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="454" y="82" width="24" height="30" rx="4" fill="#d8f0e5" stroke="#2a9d6f" stroke-width="1.2"/>
+<rect x="481" y="82" width="24" height="30" rx="4" fill="#d8f0e5" stroke="#2a9d6f" stroke-width="1.2"/>
+<rect x="508" y="82" width="24" height="30" rx="4" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="535" y="82" width="24" height="30" rx="4" fill="#d8f0e5" stroke="#2a9d6f" stroke-width="1.2"/>
+<rect x="562" y="82" width="24" height="30" rx="4" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="589" y="82" width="24" height="30" rx="4" fill="#d8f0e5" stroke="#2a9d6f" stroke-width="1.2"/>
+<rect x="616" y="82" width="24" height="30" rx="4" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="643" y="82" width="24" height="30" rx="4" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="670" y="82" width="24" height="30" rx="4" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2"/>
+<rect x="697" y="82" width="24" height="30" rx="4" fill="#d8f0e5" stroke="#2a9d6f" stroke-width="1.2"/>
+<line x1="290" y1="76" x2="290" y2="118" stroke="#52606d" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="506" y1="76" x2="506" y2="118" stroke="#52606d" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="76" y="132" font-size="12" fill="#52606d">piece 1</text>
+<text x="294" y="132" font-size="12" fill="#52606d">piece 2</text>
+<text x="510" y="132" font-size="12" fill="#52606d">piece 3</text>
+<line x1="344" y1="76" x2="344" y2="118" stroke="#c0392b" stroke-width="2"/>
+<text x="352" y="160" font-size="13" fill="#c0392b">stop: 3 matches after 10 rows; one reply, no cursor</text>
+<text x="76" y="208" font-size="13" fill="#1f2933">Nothing is kept in order, so nothing is written again to keep it: fewer, larger pieces.</text>
+<text x="76" y="232" font-size="13" fill="#1f2933">A query that asks for an order, a range or a next page is refused.</text>
+<text x="400" y="276" font-size="13" fill="#52606d" text-anchor="middle">For a keyword with few matches every piece is looked into either way; fewer pieces is less work.</text>
+</svg>

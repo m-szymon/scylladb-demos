@@ -51,7 +51,13 @@ costs about half a microsecond when its value is cached.
 
 - **Only the rarest pieces are looked up.** A long keyword has many pieces, and the common ones
   add work without removing candidates. The index intersects the four rarest and lets the check
-  drop what the others would have (`rarest_grams`, default 4).
+  drop what the others would have (`rarest_grams`, default 4). Since 2026-12-16 the pieces are
+  also ranked only once a search: the first part of the index that holds every piece and has
+  1,000 rows or more ranks them, and the parts after it look up only the rarest and two more.
+  Example: a keyword of 32 characters has about 30 pieces, and each of 70 parts used to look
+  up all 30 before keeping four, at about 0.4 µs a lookup. On AWS keywords of 16 and 32
+  characters got 23% and 26% more queries a second, and the others moved by less than 5%
+  (run `13fbcc25`).
 - **A part of the index that lacks a piece is skipped whole.** The index is stored in parts
   (see [Keep each piece of the index narrow](04-narrow-pieces.md)), and one that has no row
   with some piece of the pattern is not opened.
@@ -79,7 +85,8 @@ costs about half a microsecond when its value is cached.
 | What | Where |
 |---|---|
 | Cutting values and patterns into pieces | [gram.rs](../../vector-store/crates/vector-store/src/pattern_index/gram.rs), [like.rs](../../vector-store/crates/vector-store/src/pattern_index/like.rs) (upstream) |
-| `min_gram`, `max_gram` | vector-store `aa13e78`, scylladb `7fc6095159` |
-| Skip a part that lacks a piece | vector-store `3d8da60` |
-| The rarest pieces only | vector-store `6e3e226`, scylladb `a0158bbece` |
-| The check without a regular expression | vector-store `b91fefb` |
+| `min_gram`, `max_gram` | vector-store `5f3ba8d`, scylladb `13d9fae573` |
+| Skip a part that lacks a piece | vector-store `e17b1bf` |
+| The rarest pieces only | vector-store `fa5fd3c`, scylladb `00659269c6` |
+| The rarest pieces ranked once a search | vector-store `9d6d67a` |
+| The check without a regular expression | vector-store `920e6e9` |

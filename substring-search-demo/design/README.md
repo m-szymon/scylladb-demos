@@ -40,6 +40,7 @@ Each idea carries one of three marks:
 | 7 | Give a request a budget of time | No single query can hold the index node | settled | [A budget of time](07-a-budget.md) |
 | 8 | Scatter the partitions | The rows of a page are read from every shard, not from one | settled | [Where the rows of a page are read](08-where-rows-are-read.md) |
 | 9 | Three classes of work on the index node | Building one index does not stall the searches of another | working | [Three classes of work](09-three-classes.md) |
+| 10 | Keep no order when the query wants none | Any matches at a fraction of the cost: nothing written twice, fewer pieces | working | [No order](10-no-order.md) |
 
 ## Results at a glance
 
@@ -66,6 +67,14 @@ pages were measured before that. Measured locally since: a load of 10 million ro
 repair take the same time; four indexes built at once beside searches take 26 to 29 s where
 they took 19 to 21 s, and the searches beside them keep 98% of their rate where they kept 92%.
 
+On 2026-12-19 the series was moved onto upstream's code again, with the writers sharing the
+indexing threads ([vector-store #727](https://github.com/scylladb/vector-store/pull/727)).
+Since then (2026-12-16 to 23): a long keyword's pieces ranked once a search, +23% to +26% for
+keywords of 16 and 32 characters (idea 1, run `13fbcc25`); an index that keeps no order,
++85% to +126% for keywords with few matches (idea 10, run `b9c2768f`); two ways the index node
+could freeze fixed (idea 9); and the fixes of a review of the series (ideas 2, 3, 4, 9, 10).
+These are not on AWS together yet.
+
 ## What is not solid yet
 
 - **How the index is kept in shape as rows arrive** (idea 4). It works, but it is the most
@@ -77,6 +86,12 @@ they took 19 to 21 s, and the searches beside them keep 98% of their rate where 
   index larger than the node's memory.
 - **Reading the rows is now the slowest step** for frequent keywords, and nothing in this work
   makes it cheaper yet.
+- **Two writes with the same timestamp are settled differently from ScyllaDB**, for every kind
+  of index the node keeps, not only this one: a delete at a write's timestamp is ignored, and
+  of two writes the index can keep the one that lost
+  ([VECTOR-1282](https://scylladb.atlassian.net/browse/VECTOR-1282),
+  [VECTOR-1283](https://scylladb.atlassian.net/browse/VECTOR-1283)). Found in upstream's
+  code, so the series has it too; not fixed yet.
 
 ## Where the code is
 

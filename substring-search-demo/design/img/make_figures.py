@@ -160,6 +160,28 @@ def order():
     save("order.svg", 800, 312, "A page read from an index in the query's order, against one in no order", b)
 
 
+def no_order():
+    b = [text(400, 32, "Any 3 matches, in no order. A green cell is a row that matches.", 15, anchor="middle")]
+    x = 76
+    shuffled = MATCH[:]
+    random.Random(3).shuffle(shuffled)
+    hits = [i for i, m in enumerate(shuffled) if m]
+    stop = hits[2] + 1
+    b.append(text(x, 70, "Index that keeps no order: its pieces walked one after another", 14, weight=600))
+    strip(b, x, 82, shuffled, looked=stop, taken=set(hits[:3]))
+    for cut in (8, 16):
+        b.append(line(x + cut * 27 - 2, 76, x + cut * 27 - 2, 118, MUTED, 1.2, dash="4,3"))
+    b.append(text(x, 132, "piece 1", 12, MUTED))
+    b.append(text(x + 8 * 27 + 2, 132, "piece 2", 12, MUTED))
+    b.append(text(x + 16 * 27 + 2, 132, "piece 3", 12, MUTED))
+    b.append(line(x + stop * 27 - 2, 76, x + stop * 27 - 2, 118, RED, 2))
+    b.append(text(x + stop * 27 + 6, 160, f"stop: 3 matches after {stop} rows; one reply, no cursor", 13, RED))
+    b.append(text(x, 208, "Nothing is kept in order, so nothing is written again to keep it: fewer, larger pieces.", 13))
+    b.append(text(x, 232, "A query that asks for an order, a range or a next page is refused.", 13))
+    b.append(text(400, 276, "For a keyword with few matches every piece is looked into either way; fewer pieces is less work.", 13, MUTED, anchor="middle"))
+    save("no-order.svg", 800, 296, "A page from an index that keeps no order", b)
+
+
 def cursor():
     b = [text(400, 32, "Two pages of 3. The cursor is a place in the order, not a count of rows.", 15, anchor="middle")]
     x, y = 76, 84
@@ -356,5 +378,5 @@ def classes():
 
 
 if __name__ == "__main__":
-    for figure in (path_of_a_query, grams, order, cursor, pieces, walk, commits, budget, page_on_the_ring, classes):
+    for figure in (path_of_a_query, grams, order, no_order, cursor, pieces, walk, commits, budget, page_on_the_ring, classes):
         figure()

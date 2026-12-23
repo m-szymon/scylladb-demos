@@ -51,6 +51,8 @@ SELECT user_id, name FROM ks.users
 - Several indexes with different orders can sit on one column. ScyllaDB picks the one whose
   order fits the query.
 - An index with no `order_by` serves a `LIKE` with no `ORDER BY`.
+- An index created with `'order_by': 'unordered'` keeps no order at all, for queries that want
+  any matches (see [Keep no order when the query wants none](10-no-order.md)).
 
 ## The evidence
 
@@ -67,6 +69,10 @@ of five values, and a timestamp either way. The index held millions of entries f
   ... WHERE id = 7` moves user 7 in the order, and setting the column to null takes the user
   out of the index. (Until 2026-12-04 such a change did not reach the index: only a change of
   the text did.)
+- **A range works only on an ordering column outside the primary key.** An ordering column may
+  be a clustering column, and a query may order by it, but a range on it is refused, with an
+  error that names the column. Before 2026-12-23 the error said only that the query had
+  "additional WHERE restrictions".
 - **The order is fixed when the index is created.** A new order is a new index, and each index
   is a full copy in the index node's memory.
 - **A query whose order no index has is refused**, not answered slowly.
@@ -76,9 +82,10 @@ of five values, and a timestamp either way. The index held millions of entries f
 | What | Where |
 |---|---|
 | The sort key | [order.rs](../../vector-store/crates/vector-store/src/pattern_index/order.rs) |
-| No ordering column | vector-store `b432133`, scylladb `863e3e1039` |
-| `order_by` | vector-store `c9eef71`, scylladb `d0eaac2ae4` |
-| Either direction | vector-store `e934a96` |
-| A change of an ordering column alone | vector-store `abe4ada` |
-| A range on the first column | vector-store `edc3e79`, scylladb `8bd3d7a15c` |
-| Picking the index that fits | scylladb `d4cc85e796` |
+| No ordering column | vector-store `81822ed`, scylladb `807e96a6c0` |
+| `order_by` | vector-store `de28280`, scylladb `31e0a6b7ee` |
+| Either direction | vector-store `cf85588` |
+| A change of an ordering column alone | vector-store `66cf23b` |
+| A range on the first column | vector-store `5f31697`, scylladb `5b08741e7d` |
+| Picking the index that fits | scylladb `74df0e358a` |
+| A range on a key column refused by name | scylladb `5a57ddb6bd` |

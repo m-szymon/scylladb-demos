@@ -72,6 +72,14 @@ red frame is where a page of the newest rows looks.
    rows when its writer gives its thread to another index; the rows stay with the index, and
    the next writer writes them, a stretch at a time as before. The tick starts a writer for
    held rows alone, so they are not left waiting for the next change to arrive.
+9. **A cluster of one key is left alone, however large.** A repair step never splits rows that
+   share one place in the order, such as the rows of one partition in an index with no
+   ordering columns. Example: a partition of 300,000 rows lies in pieces over the cap of
+   200,000. Until 2026-12-23 it counted as past the cap, so every tick planned a step for it,
+   and the step wrote all 300,000 rows again into the same shape, under load too. Now such a
+   cluster does not count as past the cap. When a step does split, it cuts before a key that
+   would not fit rather than after it: 49 rows of one key followed by 101 of the next used to
+   end as one part of both, past the cap again, and are now two parts.
 
 ## The evidence
 
@@ -152,18 +160,19 @@ red frame is where a page of the newest rows looks.
 
 | What | Where |
 |---|---|
-| The cap, the two kinds, merging from the tick | vector-store `1d9f099`, scylladb `2bfd34512e` |
-| The repair (`rewrite`) | vector-store `7cbb96c` |
-| No repair during a full scan or while changes lag | vector-store `3f46669` |
-| The repair gives way to writes | vector-store `1d9f099` (the writer lent between flushes), `5d93299` (a turn in the pool; replaces the rule of `c3609af`) |
-| Held rows kept by the index from one writer to the next | `Hold` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `9d7c29f` |
-| A build's rows held by stretch of the order | vector-store `9d7c29f` |
-| A late load through the change log held by stretch | vector-store `70d3f5a` |
-| The hold kept through a pause in the load | vector-store `b3349ab` |
-| The setting for the row fetches of a late load | vector-store `8e085ef` |
-| Cuts that keep the bounds and the rows of the two before | vector-store `37066ba` |
-| The rows left at a load's end written a wider stretch at a time | vector-store `f1361b5` |
-| The two runs and the repair tried during the hold | vector-store `c7b5c8d` (notes and the benchmark's switches) |
-| A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `07df707` |
-| A piece of many runs written again, once no fresh rows wait (not on the main line) | `RUNS_REWRITE` on vector-store branch `pattern-index-poc-followup`, `e3cd7d3`; why it is off the main line: [postponed.md](../../vector-store/docs/dev/pattern/postponed.md), 9 |
+| The cap, the two kinds, merging from the tick | vector-store `0002a0c`, scylladb `44d1da9987` |
+| The repair (`rewrite`) | vector-store `963d807` |
+| No repair during a full scan or while changes lag | vector-store `06affaf` |
+| The repair gives way to writes | vector-store `0002a0c` (the writer lent between flushes), `40c4d3c` (a turn in the pool; replaces the rule of `249453d`) |
+| Held rows kept by the index from one writer to the next | `Hold` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `811ccc1` |
+| A build's rows held by stretch of the order | vector-store `811ccc1` |
+| A late load through the change log held by stretch | vector-store `a945b7f` |
+| The hold kept through a pause in the load | vector-store `a7db2e1` |
+| The setting for the row fetches of a late load | vector-store `3ebdd1c` |
+| Cuts that keep the bounds and the rows of the two before | vector-store `c7c345f` |
+| The rows left at a load's end written a wider stretch at a time | vector-store `090d149` |
+| The two runs and the repair tried during the hold | vector-store `2202540` (notes and the benchmark's switches) |
+| A cluster of one key left alone, and the cut before a key that does not fit | vector-store `2945a45` |
+| A repair's rows deleted where they are | `MovedRows` in [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `6f805e2` |
+| A piece of many runs written again, once no fresh rows wait (not on the main line) | `RUNS_REWRITE` on vector-store branch `pattern-index-poc-followup`, `0a5243c`; why it is off the main line: [postponed.md](../../vector-store/docs/dev/pattern/postponed.md), 9 |
 | Design notes, with the measurements behind each rule | [stage-2-ordering.md](../../vector-store/docs/dev/pattern/stage-2-ordering.md), "Two tiers and a continuous repair" |

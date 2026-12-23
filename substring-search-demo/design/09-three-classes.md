@@ -31,7 +31,10 @@ A node with four threads serves searches on index A while index B is being built
 | **Searches** | Never less than a quarter of the threads' recent time while any are waiting, whatever the writes do. |
 | **Rows of a build**, with its commits and the reloads that follow them | Only when nothing else waits, or while they have had less than a tenth of the recent time. On at most half of the threads at once. |
 
-The three numbers are settings, and they take effect without a restart.
+The three numbers are settings, and they take effect without a restart. The two floors
+together must stay under 100%: live writes get a thread only while searches and build rows
+both have their share, so floors of 80% and 80% would leave them none. Since 2026-12-23 such
+settings are refused.
 
 The repair that puts fresh rows where they belong counts as build rows too. It keeps a thread
 of its own, because one step borrows the index's writer for most of a second, but before each
@@ -132,6 +135,23 @@ What the series does on top of that:
   One search every 200 ms beside a load of 2 million rows into another index took 1.05 to
   1.11 ms at the median and 3.0 to 3.5 ms at the 99th percentile; with the flushes on their
   own threads, 0.53 to 0.56 ms and 1.3 ms.
+- **A repair takes the writer before its place among the build rows.** Two ways the node
+  could freeze were found on 2026-12-22, both waits in a circle:
+  1. The repair took a place among the build rows and then asked for the writer. But a
+     session lends the writer only after applying its buffer, and a build's changes in that
+     buffer need a place among the build rows too. Example: two places (half of four threads),
+     two indexes repairing at once, each holding a place while it waits for its writer; both
+     sessions wait for a place to apply their builds' changes, and nothing moves. Now the
+     repair waits for the writer first and takes its place only once the writer is lent.
+  2. The tick held the list of merges it had asked for while it waited for the writer. The
+     index's statistics wait for that list on a pool thread, and the session may need that
+     thread before it can lend the writer. Now the list is let go during the wait.
+
+  The cost of the first: while a repair waits for a place, holding the writer, that index's
+  own writes wait too. Beside 3 million rows written and 8 searching clients, three runs each
+  way, nothing changed: rows searchable after 0.55 to 0.59 s on average either way, the
+  slowest 1% of searches 400 to 450 ms either way. Only four or five repair steps ran in each
+  run, so a node whose build places are all busy at that moment was not measured.
 - **A pattern index runs four merges at a time.** After a load the tick asks for many small
   merges at once and the repair waits for the ones running. With the one or two merges a
   writer runs by default, the repair of a late load of 6 million rows took 32 s for 21 s;
@@ -176,6 +196,11 @@ node with 4 CPUs is the pool's four threads, the writers' indexing threads and t
 threads, all wanting the same four CPUs at one priority. The searches that still took 20 ms or more there
 spent 0.3 to 2 ms working and the rest waiting for a CPU.
 
+Since upstream's [vector-store #727](https://github.com/scylladb/vector-store/pull/727)
+(2026-12-19, in the series since) the writers share the indexing threads evenly: a single
+index being built gets all of them, several built at once get a few each. Before it, a writer
+on write sessions had one indexing thread.
+
 The indexing threads of an index being built now run at a lower priority (ten levels of
 `nice`), so a search thread gets a CPU ahead of them. One commit after the build's last row
 the index has threads of the usual priority again. The threads of an index taking live writes
@@ -217,18 +242,20 @@ benchmark on a laptop, not a cluster run, from before the move to write sessions
 
 | What | Where |
 |---|---|
-| Live writes ahead of searches, with a floor for searches | [worker.rs](../../vector-store/crates/vector-store/src/worker.rs); vector-store `ac33047` |
-| The class for build rows, and its cap | vector-store `390b308` |
-| Settings that follow a configuration reload | vector-store `641d930` |
-| The repair taking its turn among the build rows | vector-store `5d93299` |
+| Live writes ahead of searches, with a floor for searches | [worker.rs](../../vector-store/crates/vector-store/src/worker.rs); vector-store `8b46641` |
+| The class for build rows, and its cap | vector-store `8b1789c` |
+| Settings that follow a configuration reload | vector-store `ab6f434` |
+| The repair taking its turn among the build rows | vector-store `40c4d3c` |
 | Changes that wait in a buffer for a write session | upstream [vector-store #719](https://github.com/scylladb/vector-store/pull/719) |
-| The writer lent to the repair (`Index::lock_writer`) | [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `1d9f099` |
-| The bound on the changes that wait | vector-store `373ad9f` |
-| A flush on a thread of its own, in a pool thread's place | vector-store `86e064b` |
-| Four merges at a time for a pattern index | vector-store `1c6a535` |
+| The writer lent to the repair (`Index::lock_writer`) | [tantivy/mod.rs](../../vector-store/crates/vector-store/src/tantivy/mod.rs); vector-store `0002a0c` |
+| The bound on the changes that wait | vector-store `633a015` |
+| A flush on a thread of its own, in a pool thread's place | vector-store `61064dd` |
+| Four merges at a time for a pattern index | vector-store `4b996e8` |
+| The repair's writer before its place, and the merges let go while it waits | vector-store `6562bbc`, `77eb646` |
+| The two floors kept under 100% | vector-store `83e3985` |
 | The lock that slept 100 ms | [tantivy/memory_directory.rs](../../vector-store/crates/vector-store/src/tantivy/memory_directory.rs); upstream [vector-store #720](https://github.com/scylladb/vector-store/pull/720) |
-| A build's commits and reloads counted with its rows | vector-store `150a173` (commits), `b226b2e` (reloads) |
+| A build's commits and reloads counted with its rows | vector-store `2db60ed` (commits), `48fdb96` (reloads) |
 | Writes taken a batch at a time (upstream's, replaced by write sessions since) | upstream [vector-store #698](https://github.com/scylladb/vector-store/pull/698) |
-| Build jobs that share one passing to the helper thread | vector-store `f271b96` |
-| A build's indexing threads at a lower priority | vector-store `2edaa1e` |
-| The benchmark | vector-store `78ff6fb` |
+| Build jobs that share one passing to the helper thread | vector-store `451794f` |
+| A build's indexing threads at a lower priority | vector-store `342c13b` |
+| The benchmark | vector-store `d2dd627` |

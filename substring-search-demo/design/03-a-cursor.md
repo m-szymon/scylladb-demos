@@ -47,11 +47,18 @@ page boundary in the middle of a tie is exact.
 - **A page can come back short, or empty, and still not be the last.** See
   [A budget of time](07-a-budget.md). "No more rows" is when no cursor comes back.
 - **A paging state from before the index existed is refused.** It has no cursor in it.
+- **A cursor goes back only to an index in the order that made it.** ScyllaDB's paging state
+  does not say which index the cursor came from. Example: a client is on page 3 when the index
+  is dropped and created again ordered the other way; the next page would read the cursor in
+  the new order and skip or repeat rows. The cursor now names its index's order, and an index
+  in another order refuses it, so the query starts over. A cursor from a node without this
+  check names no order and is taken as before, so a query paging through an upgrade goes on.
 
 ## Code
 
 | What | Where |
 |---|---|
-| The cursor on the index node | `Cursor` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `b432133` |
-| A page at a time over HTTP | scylladb `1660e74e79` |
-| The cursor in the paging state | scylladb `b0abbccdad` |
+| The cursor on the index node | `Cursor` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `81822ed` |
+| A page at a time over HTTP | scylladb `e98c41ec83` |
+| The cursor in the paging state | scylladb `85d6e3cfc0` |
+| The cursor names its index's order | vector-store `a98411b` |

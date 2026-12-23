@@ -120,12 +120,12 @@ default stays at 200,000.
 
 | What | Where |
 |---|---|
-| The runs of a piece, read as a merge by key | `walk_runs` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `11b868e` |
-| How much a pass takes from each run | vector-store `6fa9281`, `66357f8` |
-| The sweep after a pass with no match | vector-store `5f1119c`; counting, `399a122` |
-| Reading a piece whole | vector-store `b2b8ed6` |
-| Overlapping pieces read in rounds | vector-store `7afa98e` |
-| A run of rows in no order draws no line | `scattered` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `67781c9` |
-| Stored names in blocks of 4 KB | `STORE_BLOCK_BYTES` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `c63319c` |
-| The pieces of the index prepared once for all searches | `Layout` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `b955ec6` |
-| The page-cost matrix | vector-store `28c122e` |
+| The runs of a piece, read as a merge by key | `walk_runs` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `d1030d6` |
+| How much a pass takes from each run | vector-store `c6cb8f9`, `604025e` |
+| The sweep after a pass with no match | vector-store `644db53`; counting, `d016585` |
+| Reading a piece whole | vector-store `550ea3f` |
+| Overlapping pieces read in rounds | vector-store `28b1264` |
+| A run of rows in no order draws no line | `scattered` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `d61ae37` |
+| Stored names in blocks of 4 KB | `STORE_BLOCK_BYTES` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `5730b9c` |
+| The pieces of the index prepared once for all searches | `Layout` in [tantivy.rs](../../vector-store/crates/vector-store/src/pattern_index/tantivy.rs); vector-store `945d124` |
+| The page-cost matrix | vector-store `bc9e7e6` |
